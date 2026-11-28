@@ -362,6 +362,7 @@ export default {
       // Alternate today's and tomorrow's preparation across half-hour runs to keep
       // each scheduled invocation comfortably below Cloudflare's subrequest ceiling.
       const scheduledDateOffset = new Date().getUTCMinutes() < 30 ? 0 : 1;
+      // Both provider queues use this same alternating date so tomorrow is prepared before kick-off.
       for (const dayOffset of [scheduledDateOffset]) {
         const targetDate = nairobiDateOffset(dayOffset);
         const batchKey = "autopregen:" + targetDate;
