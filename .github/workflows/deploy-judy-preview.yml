@@ -2,6 +2,14 @@ name: Deploy JUDY AI V2.2 Preview
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - experiment/prediction-v22-current
+    paths:
+      - 'worker.js'
+      - 'public/**'
+      - 'wrangler.preview.jsonc'
+      - '.github/workflows/deploy-judy-preview.yml'
 
 permissions:
   contents: read
