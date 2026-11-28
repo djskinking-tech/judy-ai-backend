@@ -353,7 +353,7 @@ export default {
         return;
       }
       // Prepare today's remaining fixtures and tomorrow's fixtures in small batches.
-      // Each date has its own persistent cursor so hourly runs can resume safely.
+      // Each date has its own persistent cursor so alternating half-hour runs can resume safely.
       run.autoPredictionDates = [];
       run.autoPredictionGenerated = 0;
       run.autoPredictionInsufficientHistory = 0;
@@ -362,7 +362,6 @@ export default {
       // Alternate today's and tomorrow's preparation across half-hour runs to keep
       // each scheduled invocation comfortably below Cloudflare's subrequest ceiling.
       const scheduledDateOffset = new Date().getUTCMinutes() < 30 ? 0 : 1;
-      if (scheduledDateOffset === 0) {
       for (const dayOffset of [scheduledDateOffset]) {
         const targetDate = nairobiDateOffset(dayOffset);
         const batchKey = "autopregen:" + targetDate;
@@ -479,7 +478,6 @@ export default {
           pageLimitReached: Boolean(batch.pageLimitReached)
         });
         if (run.rateLimited) break;
-      }
       }
       // Prepare supported OpenLigaDB fallback fixtures automatically as well.
       // OpenFootball/TheSportsDB fixtures are deliberately excluded because the
