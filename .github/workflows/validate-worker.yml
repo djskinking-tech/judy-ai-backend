@@ -6,6 +6,7 @@ on:
       - 'worker.js'
       - 'wrangler.jsonc'
       - 'wrangler.preview.jsonc'
+      - 'scripts/**'
       - '.github/workflows/validate-worker.yml'
   push:
     branches:
@@ -15,6 +16,7 @@ on:
       - 'worker.js'
       - 'wrangler.jsonc'
       - 'wrangler.preview.jsonc'
+      - 'scripts/**'
       - '.github/workflows/validate-worker.yml'
 
 permissions:
@@ -35,3 +37,5 @@ jobs:
       - name: Validate Wrangler configuration JSON
         run: |
           node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
+      - name: Check Sportmonks prediction variable scope
+        run: node scripts/validate-prediction-scope.mjs
