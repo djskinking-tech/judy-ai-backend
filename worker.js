@@ -5,7 +5,7 @@ function verifiedOpenLigaCorrection(date, homeTeam) {
   const corrections = [
     { date: "2026-11-25", homeTeam: "sabah", awayTeam: "Barcelona" }
   ];
-  const normalise = value => String(value || "").toLowerCase().replace(/\\b(fc|cf|afc|sc|ac)\\b/g, "").replace(/[^a-z0-9]/g, "");
+  const normalise = value => String(value || "").toLowerCase().replace(/\b(fc|cf|afc|sc|ac)\b/g, "").replace(/[^a-z0-9]/g, "");
   return corrections.find(row => row.date === String(date || "") &&
     normalise(row.homeTeam) === normalise(homeTeam)) || null;
 }
@@ -291,7 +291,7 @@ function isFixtureFinished(fixture) {
 function isHalfTimeReached(fixture) {
   const state = fixture && fixture.state ? fixture.state : {};
   const values = [state.state, state.name, state.short_name, state.developer_name]
-    .filter(Boolean).map(value => String(value).toLowerCase().replace(/[\\s-]+/g, "_"));
+    .filter(Boolean).map(value => String(value).toLowerCase().replace(/[\s-]+/g, "_"));
   return values.some(value =>
     value === "ht" || value === "half_time" || value === "halftime" ||
     value === "2h" || value === "2nd_half" || value === "second_half" ||
@@ -891,7 +891,7 @@ export default {
           const scores = Array.isArray(match.scores) ? match.scores : [];
           const teamRows = scores.filter(row => Number(row.participant_id) === Number(teamId) && row.score && row.score.goals != null);
           if (!teamRows.length) return null;
-          const finalRow = teamRows.find(row => ["CURRENT", "FULL_TIME", "FT"].includes(String(row.description || "").toUpperCase().replace(/[\\s-]+/g, "_")));
+          const finalRow = teamRows.find(row => ["CURRENT", "FULL_TIME", "FT"].includes(String(row.description || "").toUpperCase().replace(/[\s-]+/g, "_")));
           return Number((finalRow || teamRows[teamRows.length - 1]).score.goals);
         }
         const meetings = completed.map(match => {
