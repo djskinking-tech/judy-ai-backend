@@ -1849,6 +1849,10 @@ export default {
         const htHome = htReady ? (leagueHt.used ? leagueAdjustedExpectedGoals(hht.scored, aht.conceded, leagueHt.average, v1HtHome) : v1HtHome) : null;
         const htAway = htReady ? (leagueHt.used ? leagueAdjustedExpectedGoals(aht.scored, hht.conceded, leagueHt.average, v1HtAway) : v1HtAway) : null;
         const sampleSize = { home: homeForm.length, away: awayForm.length };
+        // Keep first-half sample counts in this prediction scope; diagnostics below
+        // use them to build data-quality warnings for Sportmonks fixtures.
+        const firstHalfHomeCount = homeForm.filter(item => item.ht).length;
+        const firstHalfAwayCount = awayForm.filter(item => item.ht).length;
         function buildTeamIntelligence(form, venue) {
           const lastFive = form.slice(0, 5).map(item => {
             const outcome = item.ft.scored > item.ft.conceded ? "W" :
