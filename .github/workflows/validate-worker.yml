@@ -16,6 +16,7 @@ on:
       - 'worker.js'
       - 'wrangler.jsonc'
       - 'wrangler.preview.jsonc'
+      - 'scripts/**'
       - '.github/workflows/validate-worker.yml'
 
 permissions:
