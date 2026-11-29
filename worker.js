@@ -402,11 +402,34 @@ export default {
             batch.nextIndex = Math.min(Number(batch.nextIndex || 0), batch.fixtureIds.length);
             batch.pageLimitReached = pageNumber > 6 && pageRows.length === 50;
             batch.refreshedAt = new Date().toISOString();
+
+            // Failed and insufficient-history fixtures must not be abandoned forever.
+            // Revisit the date queue after a six-hour cooldown; cached/saved predictions
+            // are returned as already_saved, so successful fixtures are not duplicated.
+            const retryWindowMs = 6 * 60 * 60 * 1000;
+            const lastRetryMs = Date.parse(batch.lastRetryAt || "");
+            const hasRetryableOutcomes = Number(batch.failed || 0) > 0 ||
+              Number(batch.insufficientHistory || 0) > 0;
+            if (batch.nextIndex >= batch.fixtureIds.length && hasRetryableOutcomes &&
+                (!Number.isFinite(lastRetryMs) || Date.now() - lastRetryMs >= retryWindowMs)) {
+              batch.failedPrevious = Number(batch.failedPrevious || 0) + Number(batch.failed || 0);
+              batch.insufficientHistoryPrevious = Number(batch.insufficientHistoryPrevious || 0) +
+                Number(batch.insufficientHistory || 0);
+              batch.failed = 0;
+              batch.insufficientHistory = 0;
+              batch.lastRetryAt = new Date().toISOString();
+              batch.retryPasses = Number(batch.retryPasses || 0) + 1;
+              batch.lastErrors = [];
+              batch.nextIndex = 0;
+            }
             batch.status = batch.nextIndex < batch.fixtureIds.length ? "in_progress" :
               (batch.fixtureIds.length ? "completed" : "no_upcoming_fixtures");
           }
         }
 
+        batch.failedPrevious = Number(batch.failedPrevious || 0);
+        batch.insufficientHistoryPrevious = Number(batch.insufficientHistoryPrevious || 0);
+        batch.lastErrors = Array.isArray(batch.lastErrors) ? batch.lastErrors : [];
         const generatedBefore = batch.generated;
         const insufficientBefore = batch.insufficientHistory;
         const failedBefore = batch.failed;
@@ -436,16 +459,22 @@ export default {
               // Fixture has already kicked off; it is safely excluded.
             } else {
               batch.failed++;
-              run.errors.push("Auto prediction " + fixtureId + ": " +
-                String(result && (result.error || result.message) || "Prediction unavailable").slice(0, 180));
+              const failureMessage = "Auto prediction " + fixtureId + ": " +
+                String(result && (result.error || result.message) || "Prediction unavailable").slice(0, 180);
+              batch.lastErrors.push({ fixtureId, at: new Date().toISOString(), message: failureMessage });
+              batch.lastErrors = batch.lastErrors.slice(-10);
+              run.errors.push(failureMessage);
             }
           } catch (error) {
             retryCurrent = error && error.status === 429;
             if (retryCurrent) run.rateLimited = true;
             else {
               batch.failed++;
-              run.errors.push("Auto prediction " + fixtureId + ": " +
-                String(error && error.message || error).slice(0, 180));
+              const failureMessage = "Auto prediction " + fixtureId + ": " +
+                String(error && error.message || error).slice(0, 180);
+              batch.lastErrors.push({ fixtureId, at: new Date().toISOString(), message: failureMessage });
+              batch.lastErrors = batch.lastErrors.slice(-10);
+              run.errors.push(failureMessage);
             }
           }
           if (retryCurrent) break;
@@ -468,7 +497,11 @@ export default {
           fixturesFound: batch.fixtureIds.length,
           generatedTotal: batch.generated,
           insufficientHistoryTotal: batch.insufficientHistory,
-          failedTotal: batch.failed,
+          failedTotal: batch.failedPrevious + batch.failed,
+          insufficientHistoryTotal: batch.insufficientHistoryPrevious + batch.insufficientHistory,
+          retryPasses: Number(batch.retryPasses || 0),
+          lastRetryAt: batch.lastRetryAt || null,
+          lastErrors: batch.lastErrors,
           status: batch.status,
           nextIndex: batch.nextIndex,
           pageLimitReached: Boolean(batch.pageLimitReached)
