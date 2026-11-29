@@ -186,7 +186,7 @@ function fixtureKickoffMs(fixture) {
   const raw = String(fixture.starting_at || "").trim();
   if (!raw) return NaN;
   const value = raw.includes("T") ? raw : raw.replace(" ", "T");
-  const hasZone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value);
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
   const parsed = Date.parse(hasZone ? value : value + "Z");
   return Number.isFinite(parsed) ? parsed : NaN;
 }
@@ -2344,7 +2344,7 @@ export default {
           openLigaCatalogueDiagnostics.availableCompetitionNames = availableLeagues
             .map(item => String(item && item.leagueName || "").trim())
             .filter(Boolean).slice(0, 30);
-          const wantedCompetition = /serie\\s*a|ligue\\s*1|eredivisie|primeira\\s*liga|europa\\s*league|conference\\s*league|(?:efl|english football league)\\s+championship|scottish\\s*premier|belgian\\s*(pro|first)|super\\s*league|(?:2\\.?\\s*(?:fußball[-\\s]*)?bundesliga|bundesliga\\s*2)|3\\.?\\s*liga|segunda\\s*division|serie\\s*b|ligue\\s*2/i;
+          const wantedCompetition = /serie\s*a|ligue\s*1|eredivisie|primeira\s*liga|europa\s*league|conference\s*league|(?:efl|english football league)\s+championship|scottish\s*premier|belgian\s*(pro|first)|super\s*league|(?:2\.?\s*(?:fußball[-\s]*)?bundesliga|bundesliga\s*2)|3\.?\s*liga|segunda\s*division|serie\s*b|ligue\s*2/i;
           openLigaCatalogueDiagnostics.selectedCompetitions = leagues.map(item => ({ shortcut: item.shortcut, name: item.name }));
         const existingShortcuts = new Set(leagues.map(item => item.shortcut.toLowerCase()));
           for (const item of availableLeagues) {
