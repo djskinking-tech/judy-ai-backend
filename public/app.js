@@ -193,7 +193,7 @@ function leagueName(match) {
 function fixtureIsFinished(match) {
   const state = match.state || {};
   const value = [state.state, state.name, state.short_name, state.developer_name, match.status].filter(Boolean).join(" ").toUpperCase();
-  return /(^|\\b)(FT|AET|PEN|FULL TIME|AFTER EXTRA TIME|AFTER PENALTIES)(\\b|$)/.test(value);
+  return /(^|\b)(FT|AET|PEN|FULL TIME|AFTER EXTRA TIME|AFTER PENALTIES)(\b|$)/.test(value);
 }
 function fixtureFinalScore(match) {
   const participants = Array.isArray(match.participants) ? match.participants : [];
