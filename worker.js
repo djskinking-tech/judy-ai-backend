@@ -177,6 +177,20 @@ function nairobiDateOffset(days = 0) {
   return date.toISOString().slice(0, 10);
 }
 
+// Prefer Sportmonks' absolute Unix timestamp. A timezone-scoped starting_at
+// can be a local wall-clock value; appending Z to it shifts kick-off by 3 hours.
+function fixtureKickoffMs(fixture) {
+  if (!fixture || typeof fixture !== "object") return NaN;
+  const timestamp = Number(fixture.starting_at_timestamp);
+  if (Number.isFinite(timestamp) && timestamp > 0) return timestamp < 1e12 ? timestamp * 1000 : timestamp;
+  const raw = String(fixture.starting_at || "").trim();
+  if (!raw) return NaN;
+  const value = raw.includes("T") ? raw : raw.replace(" ", "T");
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  const parsed = Date.parse(hasZone ? value : value + "Z");
+  return Number.isFinite(parsed) ? parsed : NaN;
+}
+
 function trackingKey(fixtureId) { return "prediction:" + String(fixtureId); }
 
 async function storePrediction(env, result) {
@@ -363,7 +377,7 @@ export default {
               include: "participants;league;state", per_page: "50", page: String(pageNumber)
             });
             for (const fixture of Array.isArray(pageRows) ? pageRows : []) {
-              const kickoff = new Date(String(fixture.starting_at || "").replace(" ", "T") + "Z").getTime();
+              const kickoff = fixtureKickoffMs(fixture);
               if (fixture.id && Number.isFinite(kickoff) && kickoff > Date.now()) fixtureIds.push(String(fixture.id));
             }
             pageNumber++;
@@ -1146,7 +1160,7 @@ export default {
           });
           const finished = (Array.isArray(rangeFixtures) ? rangeFixtures : []).filter(f => {
             const stateName = f.state && String(f.state.name || "").toLowerCase();
-            const kickoffTime = new Date(String(f.starting_at || "").replace(" ", "T") + "Z").getTime();
+            const kickoffTime = fixtureKickoffMs(f);
             const hasFullTimeScore = Array.isArray(f.scores) && f.scores.some(score =>
               (score.description === "CURRENT" || score.description === "2ND_HALF") &&
               score.score && score.score.goals !== null && score.score.goals !== undefined &&
@@ -1156,8 +1170,8 @@ export default {
               kickoffTime <= end.getTime() &&
               !["not started", "ns", "live", "in play", "1st half", "2nd half", "half-time"].includes(stateName);
           }).sort((a, b) =>
-            new Date(String(b.starting_at).replace(" ", "T") + "Z").getTime() -
-            new Date(String(a.starting_at).replace(" ", "T") + "Z").getTime()
+            fixtureKickoffMs(b) -
+            fixtureKickoffMs(a)
           );
           rawIds = finished.slice(0, limit).map(f => String(f.id));
           searchSummary = {
@@ -1214,7 +1228,7 @@ export default {
             continue;
           }
 
-          const kickoff = new Date(String(target.starting_at).replace(" ", "T") + "Z");
+          const kickoff = new Date(fixtureKickoffMs(target));
           if (Number.isNaN(kickoff.getTime())) {
             tested.push({ fixtureId, status: "invalid_kickoff" });
             continue;
@@ -1232,7 +1246,7 @@ export default {
           function recentForm(rows, teamId) {
             return (Array.isArray(rows) ? rows : [])
               .filter(f => Number(f.id) !== Number(fixtureId) &&
-                new Date(String(f.starting_at || "").replace(" ", "T") + "Z").getTime() < kickoff.getTime())
+                fixtureKickoffMs(f) < kickoff.getTime())
               .map(f => {
                 const participant = Array.isArray(f.participants)
                   ? f.participants.find(p => Number(p.id) === Number(teamId)) : null;
@@ -1687,7 +1701,7 @@ export default {
         const awayTeam = target.participants.find(p => p.meta && p.meta.location === "away");
         if (!homeTeam || !awayTeam) return reply({ error: "Could not identify both teams for this fixture." }, 422);
 
-        const kickoff = new Date(String(target.starting_at).replace(" ", "T") + "Z");
+        const kickoff = new Date(fixtureKickoffMs(target));
         if (Number.isNaN(kickoff.getTime())) return reply({ error: "Fixture kick-off date is invalid." }, 422);
         if (kickoff.getTime() <= Date.now()) {
           const saved = await savedPredictionPayload(env, fixtureId);
@@ -1712,7 +1726,7 @@ export default {
         function recentForm(rows, teamId) {
           return (Array.isArray(rows) ? rows : [])
             .filter(f => Number(f.id) !== Number(fixtureId) &&
-              new Date(String(f.starting_at || "").replace(" ", "T") + "Z").getTime() < kickoff.getTime())
+              fixtureKickoffMs(f) < kickoff.getTime())
             .map(f => {
               const participant = Array.isArray(f.participants)
                 ? f.participants.find(p => Number(p.id) === Number(teamId))
@@ -2279,7 +2293,7 @@ export default {
         const unique = new Map();
         for (const fixture of fallbackRows) {
           const rawKickoff = fixture && fixture.starting_at;
-          const kickoff = rawKickoff ? new Date(String(rawKickoff).replace(" ", "T") + "Z") : null;
+          const kickoff = rawKickoff ? new Date(fixtureKickoffMs({ starting_at: rawKickoff })) : null;
           if (!kickoff || Number.isNaN(kickoff.getTime())) continue;
           const localDate = formatter.format(kickoff);
           if (localDate === date && fixture.id != null) unique.set(String(fixture.id), fixture);
@@ -2330,7 +2344,7 @@ export default {
           openLigaCatalogueDiagnostics.availableCompetitionNames = availableLeagues
             .map(item => String(item && item.leagueName || "").trim())
             .filter(Boolean).slice(0, 30);
-          const wantedCompetition = /serie\s*a|ligue\s*1|eredivisie|primeira\s*liga|europa\s*league|conference\s*league|championship|scottish\s*premier|belgian\s*(pro|first)|super\s*league|2\\.?\s*bundesliga|segunda\s*division|serie\s*b|ligue\s*2/i;
+          const wantedCompetition = /serie\s*a|ligue\s*1|eredivisie|primeira\s*liga|europa\s*league|conference\s*league|(?:efl|english football league)\s+championship|scottish\s*premier|belgian\s*(pro|first)|super\s*league|(?:2\.?\s*(?:fußball[-\s]*)?bundesliga|bundesliga\s*2)|3\.?\s*liga|segunda\s*division|serie\s*b|ligue\s*2/i;
           openLigaCatalogueDiagnostics.selectedCompetitions = leagues.map(item => ({ shortcut: item.shortcut, name: item.name }));
         const existingShortcuts = new Set(leagues.map(item => item.shortcut.toLowerCase()));
           for (const item of availableLeagues) {
