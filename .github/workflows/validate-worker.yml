@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'worker.js'
+      - 'public/*.js'
+      - 'public/*.js'
       - 'wrangler.jsonc'
       - 'wrangler.preview.jsonc'
       - '.github/workflows/validate-worker.yml'
@@ -32,6 +34,10 @@ jobs:
           node-version: 22
       - name: Validate Worker JavaScript syntax
         run: node --input-type=module --check < worker.js
+      - name: Validate browser JavaScript syntax
+        run: |
+          node --check public/app.js
+          node --check public/dashboard.js
       - name: Validate Wrangler configuration JSON
         run: |
           node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
