@@ -392,8 +392,8 @@ function renderMatches(matches) {
       const fixtureId = match.id || match.fixture_id || "";
       const isOpenLiga = match.fixtureSource === "OpenLigaDB";
       const supportsPredictions = match.predictionsSupported !== false && (isOpenLiga || match.fixtureSource !== "TheSportsDB");
-      const supportsOdds = supportsPredictions && (isOpenLiga || /^\\d+$/.test(String(fixtureId)));
-      const supportsHeadToHead = supportsPredictions && (isOpenLiga || /^\\d+$/.test(String(fixtureId)));
+      const supportsOdds = supportsPredictions && (isOpenLiga || /^\d+$/.test(String(fixtureId)));
+      const supportsHeadToHead = supportsPredictions && (isOpenLiga || /^\d+$/.test(String(fixtureId)));
       const finished = fixtureIsFinished(match);
       const actions = supportsPredictions
         ? '<div class="prediction-actions">' + (!finished ? '<button class="prediction-button predict-button" type="button" data-fixture-id="' + escapeHtml(fixtureId) + '">JUDY prediction</button>' + (supportsOdds ? '<button class="odds-button" type="button" data-fixture-id="' + escapeHtml(fixtureId) + '">Show odds</button>' : '') : '') + (supportsHeadToHead ? '<button class="h2h-button" type="button" data-fixture-id="' + escapeHtml(fixtureId) + '" data-home-team="' + escapeHtml(home) + '" data-away-team="' + escapeHtml(away) + '">Head to head</button>' : '') + '</div>' +
