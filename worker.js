@@ -43,7 +43,16 @@ async function sportmonksRequest(env, path, params = {}, options = {}) {
   const raw = await response.text();
   let body;
   try { body = JSON.parse(raw); }
-  catch { throw new Error("Sportmonks returned unreadable data (HTTP " + response.status + ")."); }
+  catch {
+    const error = new Error("Sportmonks returned unreadable data (HTTP " + response.status + ").");
+    error.status = response.ok ? 502 : response.status;
+    error.details = {
+      upstreamHttpStatus: response.status,
+      contentType: response.headers.get("Content-Type") || null,
+      bodyPreview: raw.slice(0, 300)
+    };
+    throw error;
+  }
 
   if (!response.ok) {
     const error = new Error("Sportmonks request failed (HTTP " + response.status + ").");
