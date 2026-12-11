@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "JUDY AI Football Intelligence",
+  "short_name": "JUDY AI",
+  "description": "Worldwide football fixtures, live scores and match predictions.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08111f",
+  "theme_color": "#08111f",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
