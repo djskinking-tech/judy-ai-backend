@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#08111f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <meta name="description" content="JUDY AI football intelligence — worldwide fixtures and upcoming match insights.">
   <title>JUDY AI — Football Intelligence</title>
   <link rel="stylesheet" href="/styles.css">
@@ -112,5 +117,10 @@
 
     <footer><span>© <span id="year"></span> JUDY AI</span><span>Built for the love of football.</span></footer>
   </div>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
 </body>
 </html>
